@@ -10,9 +10,93 @@
  * Tout se règle dans l'éditeur visuel.
  */
 (() => {
-  const VERSION = "1.0.2";
+  // ---- HOLM i18n : textes écrits en français, traduits à l'affichage (en, de, es, it, nl, pt, pl) ----
+  // Langue : option `language` de la carte, sinon celle du profil Home Assistant ; anglais si la langue n'est pas traduite.
+  const HOLM_LANGS = ["en", "de", "es", "it", "nl", "pt", "pl"];
+  const LANG_NAMES = { fr: "Français", en: "English", de: "Deutsch", es: "Español", it: "Italiano", nl: "Nederlands", pt: "Português", pl: "Polski" };
+  const LOCALES = { fr: "fr-FR", en: "en-GB", de: "de-DE", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT", pl: "pl-PL" };
+  const I18N = {
+    "Automatique (profil)": ["Automatic (profile)", "Automatisch (Profil)", "Automático (perfil)", "Automatica (profilo)", "Automatisch (profiel)", "Automático (perfil)", "Automatycznie (profil)"],
+    "Langue": ["Language", "Sprache", "Idioma", "Lingua", "Taal", "Idioma", "Język"],
+    "Titre": ["Title", "Titel", "Título", "Titolo", "Titel", "Título", "Tytuł"],
+    "Titre (optionnel)": ["Title (optional)", "Titel (optional)", "Título (opcional)", "Titolo (facoltativo)", "Titel (optioneel)", "Título (opcional)", "Tytuł (opcjonalnie)"],
+    "Nom": ["Name", "Name", "Nombre", "Nome", "Naam", "Nome", "Nazwa"],
+    "Nom affiché": ["Display name", "Anzeigename", "Nombre mostrado", "Nome visualizzato", "Weergavenaam", "Nome apresentado", "Wyświetlana nazwa"],
+    "Icône": ["Icon", "Symbol", "Icono", "Icona", "Pictogram", "Ícone", "Ikona"],
+    "Couleur": ["Colour", "Farbe", "Color", "Colore", "Kleur", "Cor", "Kolor"],
+    "Couleurs": ["Colours", "Farben", "Colores", "Colori", "Kleuren", "Cores", "Kolory"],
+    "Entité": ["Entity", "Entität", "Entidad", "Entità", "Entiteit", "Entidade", "Encja"],
+    "Entités": ["Entities", "Entitäten", "Entidades", "Entità", "Entiteiten", "Entidades", "Encje"],
+    "Chargement…": ["Loading…", "Wird geladen…", "Cargando…", "Caricamento…", "Laden…", "A carregar…", "Ładowanie…"],
+    "Erreur": ["Error", "Fehler", "Error", "Errore", "Fout", "Erro", "Błąd"],
+    "Fermer": ["Close", "Schließen", "Cerrar", "Chiudi", "Sluiten", "Fechar", "Zamknij"],
+    "Annuler": ["Cancel", "Abbrechen", "Cancelar", "Annulla", "Annuleren", "Cancelar", "Anuluj"],
+    "Enregistrer": ["Save", "Speichern", "Guardar", "Salva", "Opslaan", "Guardar", "Zapisz"],
+    "Supprimer": ["Delete", "Löschen", "Eliminar", "Elimina", "Verwijderen", "Eliminar", "Usuń"],
+    "Ajouter": ["Add", "Hinzufügen", "Añadir", "Aggiungi", "Toevoegen", "Adicionar", "Dodaj"],
+    "Monter": ["Move up", "Nach oben", "Subir", "Sposta su", "Omhoog", "Mover para cima", "W górę"],
+    "Descendre": ["Move down", "Nach unten", "Bajar", "Sposta giù", "Omlaag", "Mover para baixo", "W dół"],
+    "Afficher le cadre de la carte": ["Show the card frame", "Kartenrahmen anzeigen", "Mostrar el marco de la tarjeta", "Mostra la cornice della scheda", "Kaartkader tonen", "Mostrar a moldura do cartão", "Pokaż ramkę karty"],
+    "Indisponible": ["Unavailable", "Nicht verfügbar", "No disponible", "Non disponibile", "Niet beschikbaar", "Indisponível", "Niedostępne"],
+    "Aujourd'hui": ["Today", "Heute", "Hoy", "Oggi", "Vandaag", "Hoje", "Dziś"],
+    "Hier": ["Yesterday", "Gestern", "Ayer", "Ieri", "Gisteren", "Ontem", "Wczoraj"],
+    "Demain": ["Tomorrow", "Morgen", "Mañana", "Domani", "Morgen", "Amanhã", "Jutro"],
+    "Batterie": ["Battery", "Batterie", "Batería", "Batteria", "Batterij", "Bateria", "Bateria"],
+    "Aucune donnée sur cette période.": ["No data for this period.", "Keine Daten für diesen Zeitraum.", "No hay datos en este periodo.", "Nessun dato per questo periodo.", "Geen gegevens voor deze periode.", "Sem dados neste período.", "Brak danych w tym okresie."],
+    "à l'instant": ["just now", "gerade eben", "ahora mismo", "proprio ora", "zojuist", "agora mesmo", "przed chwilą"],
+    "il y a {n} min": ["{n} min ago", "vor {n} Min.", "hace {n} min", "{n} min fa", "{n} min geleden", "há {n} min", "{n} min temu"],
+    "il y a {n} h": ["{n} h ago", "vor {n} Std.", "hace {n} h", "{n} h fa", "{n} u geleden", "há {n} h", "{n} godz. temu"],
+    "il y a {n} j": ["{n} d ago", "vor {n} T.", "hace {n} d", "{n} g fa", "{n} d geleden", "há {n} d", "{n} dni temu"],
+    "État des batteries": ["Battery status", "Batteriestatus", "Estado de las baterías", "Stato delle batterie", "Batterijstatus", "Estado das baterias", "Stan baterii"],
+    "aujourd'hui": ["today", "heute", "hoy", "oggi", "vandaag", "hoje", "dziś"],
+    "il y a {n} mois": ["{n} months ago", "vor {n} Monaten", "hace {n} meses", "{n} mesi fa", "{n} maanden geleden", "há {n} meses", "{n} mies. temu"],
+    "il y a {n} an": ["{n} year ago", "vor {n} Jahr", "hace {n} año", "{n} anno fa", "{n} jaar geleden", "há {n} ano", "{n} rok temu"],
+    "il y a {n} ans": ["{n} years ago", "vor {n} Jahren", "hace {n} años", "{n} anni fa", "{n} jaar geleden", "há {n} anos", "{n} lat temu"],
+    "Injoignable": ["Unreachable", "Nicht erreichbar", "Inaccesible", "Irraggiungibile", "Onbereikbaar", "Inacessível", "Nieosiągalne"],
+    "Faible": ["Low", "Schwach", "Baja", "Scarica", "Laag", "Fraca", "Słaba"],
+    "Chargement des batteries…": ["Loading batteries…", "Batterien werden geladen…", "Cargando baterías…", "Caricamento batterie…", "Batterijen laden…", "A carregar baterias…", "Ładowanie baterii…"],
+    "{n} batteries suivies — {w} à surveiller": ["{n} batteries tracked — {w} to watch", "{n} Batterien überwacht — {w} im Blick behalten", "{n} baterías seguidas — {w} a vigilar", "{n} batterie monitorate — {w} da tenere d'occhio", "{n} batterijen gevolgd — {w} in de gaten houden", "{n} baterias seguidas — {w} a vigiar", "Śledzone baterie: {n} — do obserwacji: {w}"],
+    " · {n} injoignable": [" · {n} unreachable", " · {n} nicht erreichbar", " · {n} inaccesible", " · {n} irraggiungibile", " · {n} onbereikbaar", " · {n} inacessível", " · nieosiągalne: {n}"],
+    " · {n} injoignables": [" · {n} unreachable", " · {n} nicht erreichbar", " · {n} inaccesibles", " · {n} irraggiungibili", " · {n} onbereikbaar", " · {n} inacessíveis", " · nieosiągalne: {n}"],
+    "Actualiser": ["Refresh", "Aktualisieren", "Actualizar", "Aggiorna", "Vernieuwen", "Atualizar", "Odśwież"],
+    "Voir l'autre batterie": ["Show the other battery", "Die andere Batterie anzeigen", "Ver la otra batería", "Vedi l'altra batteria", "Toon de andere batterij", "Ver a outra bateria", "Pokaż drugą baterię"],
+    "Voir les {n} autres batteries": ["Show the {n} other batteries", "Die {n} anderen Batterien anzeigen", "Ver las otras {n} baterías", "Vedi le altre {n} batterie", "Toon de {n} andere batterijen", "Ver as outras {n} baterias", "Pokaż pozostałe baterie ({n})"],
+    "Source : {x}": ["Source: {x}", "Quelle: {x}", "Fuente: {x}", "Fonte: {x}", "Bron: {x}", "Fonte: {x}", "Źródło: {x}"],
+    "Remplacée {x}": ["Replaced {x}", "Ersetzt {x}", "Cambiada {x}", "Sostituita {x}", "Vervangen {x}", "Substituída {x}", "Wymieniona {x}"],
+    "Depuis {x}": ["For {x}", "Seit {x}", "Desde hace {x}", "Da {x}", "Sinds {x}", "Há {x}", "Od {x}"],
+    "Alertes en pause": ["Alerts paused", "Warnungen pausiert", "Alertas en pausa", "Avvisi in pausa", "Meldingen gepauzeerd", "Alertas em pausa", "Alerty wstrzymane"],
+    "Affichage": ["Display", "Anzeige", "Visualización", "Visualizzazione", "Weergave", "Apresentação", "Wyświetlanie"],
+    "Filtres et seuils": ["Filters and thresholds", "Filter und Schwellen", "Filtros y umbrales", "Filtri e soglie", "Filters en drempels", "Filtros e limites", "Filtry i progi"],
+    "Avancé": ["Advanced", "Erweitert", "Avanzado", "Avanzate", "Geavanceerd", "Avançado", "Zaawansowane"],
+    "Émoji": ["Emoji", "Emoji", "Emoji", "Emoji", "Emoji", "Emoji", "Emoji"],
+    "Batteries affichées avant « Voir les autres »": ["Batteries shown before “Show the others”", "Angezeigte Batterien vor „Weitere anzeigen“", "Baterías mostradas antes de «Ver las demás»", "Batterie mostrate prima di «Vedi le altre»", "Getoonde batterijen vóór ‘Toon de andere’", "Baterias mostradas antes de «Ver as outras»", "Baterie pokazane przed „Pokaż pozostałe”"],
+    "Type de pile": ["Battery type", "Batterietyp", "Tipo de pila", "Tipo di batteria", "Batterijtype", "Tipo de pilha", "Typ baterii"],
+    "Jauge animée": ["Animated gauge", "Animierte Anzeige", "Indicador animado", "Indicatore animato", "Geanimeerde meter", "Indicador animado", "Animowany wskaźnik"],
+    "Pièce": ["Room", "Raum", "Habitación", "Stanza", "Ruimte", "Divisão", "Pomieszczenie"],
+    "Dernier remplacement": ["Last replacement", "Letzter Austausch", "Último cambio", "Ultima sostituzione", "Laatste vervanging", "Última substituição", "Ostatnia wymiana"],
+    "Appareils injoignables": ["Unreachable devices", "Nicht erreichbare Geräte", "Dispositivos inaccesibles", "Dispositivi irraggiungibili", "Onbereikbare apparaten", "Dispositivos inacessíveis", "Nieosiągalne urządzenia"],
+    "Batteries en bon état": ["Healthy batteries", "Batterien in gutem Zustand", "Baterías en buen estado", "Batterie in buono stato", "Batterijen in goede staat", "Baterias em bom estado", "Baterie w dobrym stanie"],
+    "Masquer les appareils ignorés dans Sentinel": ["Hide devices ignored in Sentinel", "In Sentinel ignorierte Geräte ausblenden", "Ocultar los dispositivos ignorados en Sentinel", "Nascondi i dispositivi ignorati in Sentinel", "In Sentinel genegeerde apparaten verbergen", "Ocultar os dispositivos ignorados no Sentinel", "Ukryj urządzenia ignorowane w Sentinel"],
+    "Masquer les navigateurs (Browser Mod)": ["Hide browsers (Browser Mod)", "Browser ausblenden (Browser Mod)", "Ocultar los navegadores (Browser Mod)", "Nascondi i browser (Browser Mod)", "Browsers verbergen (Browser Mod)", "Ocultar os navegadores (Browser Mod)", "Ukryj przeglądarki (Browser Mod)"],
+    "Seuil rouge": ["Red threshold", "Rote Schwelle", "Umbral rojo", "Soglia rossa", "Rode drempel", "Limite vermelho", "Próg czerwony"],
+    "Seuil orange": ["Orange threshold", "Orange Schwelle", "Umbral naranja", "Soglia arancione", "Oranje drempel", "Limite laranja", "Próg pomarańczowy"],
+    "Batteries à exclure": ["Batteries to exclude", "Auszuschließende Batterien", "Baterías a excluir", "Batterie da escludere", "Uit te sluiten batterijen", "Baterias a excluir", "Baterie do wykluczenia"],
+    "Identifiant de l'add-on Sentinel": ["Sentinel add-on ID", "ID des Sentinel-Add-ons", "Identificador del complemento Sentinel", "ID dell'add-on Sentinel", "ID van de Sentinel-add-on", "Identificador do add-on Sentinel", "Identyfikator dodatku Sentinel"],
+    "Vide = réglage de Battery Sentinel (10 % par défaut).": ["Empty = Battery Sentinel setting (10% by default).", "Leer = Einstellung von Battery Sentinel (standardmäßig 10 %).", "Vacío = ajuste de Battery Sentinel (10 % por defecto).", "Vuoto = impostazione di Battery Sentinel (10% predefinito).", "Leeg = instelling van Battery Sentinel (standaard 10%).", "Vazio = definição do Battery Sentinel (10% por predefinição).", "Puste = ustawienie Battery Sentinel (domyślnie 10%)."],
+    "Vide = réglage de Battery Sentinel (25 % par défaut). Le seuil d'alerte propre à chaque appareil est aussi pris en compte.": ["Empty = Battery Sentinel setting (25% by default). Each device's own alert threshold is also taken into account.", "Leer = Einstellung von Battery Sentinel (standardmäßig 25 %). Die eigene Warnschwelle jedes Geräts wird ebenfalls berücksichtigt.", "Vacío = ajuste de Battery Sentinel (25 % por defecto). También se tiene en cuenta el umbral de alerta propio de cada dispositivo.", "Vuoto = impostazione di Battery Sentinel (25% predefinito). Viene considerata anche la soglia di avviso di ogni dispositivo.", "Leeg = instelling van Battery Sentinel (standaard 25%). De eigen meldingsdrempel van elk apparaat telt ook mee.", "Vazio = definição do Battery Sentinel (25% por predefinição). O limite de alerta de cada dispositivo também é tido em conta.", "Puste = ustawienie Battery Sentinel (domyślnie 25%). Uwzględniany jest też własny próg alertu każdego urządzenia."],
+    "Vide = détection automatique (a4b9316c_battery_sentinel).": ["Empty = automatic detection (a4b9316c_battery_sentinel).", "Leer = automatische Erkennung (a4b9316c_battery_sentinel).", "Vacío = detección automática (a4b9316c_battery_sentinel).", "Vuoto = rilevamento automatico (a4b9316c_battery_sentinel).", "Leeg = automatische detectie (a4b9316c_battery_sentinel).", "Vazio = deteção automática (a4b9316c_battery_sentinel).", "Puste = automatyczne wykrywanie (a4b9316c_battery_sentinel)."],
+    "HOLM Batteries (Sentinel)": ["HOLM Batteries (Sentinel)", "HOLM Batterien (Sentinel)", "HOLM Baterías (Sentinel)", "HOLM Batterie (Sentinel)", "HOLM Batterijen (Sentinel)", "HOLM Baterias (Sentinel)", "HOLM Baterie (Sentinel)"],
+    "État des batteries animé, alimenté par Battery Sentinel Plus : seuils, type de pile, remplacement, injoignables.": ["Animated battery status, powered by Battery Sentinel Plus: thresholds, battery type, replacement, unreachable devices.", "Animierter Batteriestatus mit Battery Sentinel Plus: Schwellen, Batterietyp, Austausch, nicht erreichbare Geräte.", "Estado animado de las baterías, alimentado por Battery Sentinel Plus: umbrales, tipo de pila, cambio, inaccesibles.", "Stato animato delle batterie, alimentato da Battery Sentinel Plus: soglie, tipo di batteria, sostituzione, irraggiungibili.", "Geanimeerde batterijstatus, aangedreven door Battery Sentinel Plus: drempels, batterijtype, vervanging, onbereikbaar.", "Estado animado das baterias, alimentado pelo Battery Sentinel Plus: limites, tipo de pilha, substituição, inacessíveis.", "Animowany stan baterii z Battery Sentinel Plus: progi, typ baterii, wymiana, nieosiągalne."]
+  };
+  let LANG = "fr", NUMLOC = "fr-FR";
+  const langOf = (hass, c) => { const l = String((c && c.language) || (hass && ((hass.locale && hass.locale.language) || hass.language)) || navigator.language || "en").toLowerCase().split(/[-_]/)[0]; return l === "fr" || HOLM_LANGS.includes(l) ? l : "en"; };
+  const setLang = (hass, c) => { LANG = langOf(hass, c); const p = hass && hass.locale && hass.locale.language; NUMLOC = !(c && c.language) && p && p.toLowerCase().startsWith(LANG) ? p : LOCALES[LANG]; return LANG; };
+  const _ = (s, v) => { let o = LANG === "fr" ? s : ((I18N[s] && I18N[s][HOLM_LANGS.indexOf(LANG)]) || s); if (v) for (const k in v) o = o.split("{" + k + "}").join(v[k]); return o; };
+  // champ « Langue » pour les éditeurs visuels (ha-form)
+  const langField = () => ({ name: "language", selector: { select: { mode: "dropdown", options: [{ value: "", label: _("Automatique (profil)") }, ...Object.entries(LANG_NAMES).map(([value, label]) => ({ value, label }))] } } });
+  const VERSION = "1.1.0";
   const DEFAULTS = {
-    title: "État des batteries", emoji: "🔋", max_items: 10,
+    title: _("État des batteries"), emoji: "🔋", max_items: 10,
     show_type: true, show_area: false, show_replaced: false, show_bar: true,
     hide_ignored: true, hide_browser: true, show_unavailable: true, show_ok: true,
   };
@@ -21,15 +105,15 @@
   const S = (window.__holmSentinel = window.__holmSentinel || { data: null, settings: null, ts: 0, base: null, state: "idle", waiters: [] });
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmtPct = (v) => (Number.isInteger(v) ? `${v} %` : `${v.toFixed(1).replace(/\.0$/, "")} %`);
+  const fmtPct = (v) => (Number.isInteger(v) ? `${v} %` : `${v.toLocaleString(NUMLOC, { maximumFractionDigits: 1 })} %`);
   const ago = (d) => {
     if (!d) return "";
     const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
     if (isNaN(days)) return "";
-    if (days < 1) return "aujourd'hui";
-    if (days < 31) return `il y a ${days} j`;
+    if (days < 1) return _("aujourd'hui");
+    if (days < 31) return _("il y a {n} j", { n: days });
     const m = Math.round(days / 30.4);
-    return m < 12 ? `il y a ${m} mois` : `il y a ${(days / 365).toFixed(1).replace(".0", "").replace(".", ",")} an${days >= 730 ? "s" : ""}`;
+    return m < 12 ? _("il y a {n} mois", { n: m }) : _(days >= 730 ? _("il y a {n} ans") : _("il y a {n} an"), { n: (days / 365).toFixed(1).replace(".0", "").replace(".", LANG === "en" ? "." : ",") });
   };
   const isBrowser = (id, it) => /browser_battery$|^sensor\.browser_mod_/.test(id) || (it && it.manufacturer === "Browser Mod");
 
@@ -110,6 +194,7 @@
     set hass(hass) {
       const first = !this._hass;
       this._hass = hass;
+      if (setLang(hass, this._config) !== this._lang) { this._lang = LANG; this._key = null; }
       if (first) this._fetch();
       this._render();
     }
@@ -156,10 +241,10 @@
         if (!st || raw === "unavailable" || raw === "unknown") {
           if (!c.show_unavailable) continue;
           status = "off";
-          disp = "Injoignable";
+          disp = _("Injoignable");
         } else if (id.startsWith("binary_sensor.")) {
           lvl = raw === "on" ? 0 : 100;
-          disp = raw === "on" ? "Faible" : "OK";
+          disp = raw === "on" ? _("Faible") : "OK";
         } else {
           lvl = parseFloat(raw);
           if (isNaN(lvl)) continue;
@@ -200,12 +285,12 @@
       const watch = items.filter((i) => i.status === "error" || i.status === "warning").length;
       const off = items.filter((i) => i.status === "off").length;
       const wasOpen = this._open;
-      const summary = waiting ? "Chargement des batteries…" : `${items.filter((i) => i.status !== "off").length} batteries suivies — ${watch} à surveiller${off ? ` · ${off} injoignable${off > 1 ? "s" : ""}` : ""}`;
+      const summary = waiting ? _("Chargement des batteries…") : _("{n} batteries suivies — {w} à surveiller", { n: items.filter((i) => i.status !== "off").length, w: watch }) + (off ? _(off > 1 ? _(" · {n} injoignables") : _(" · {n} injoignable"), { n: off }) : "");
       const src = S.data ? "Battery Sentinel" : S.state === "loading" || S.state === "idle" ? "…" : "Home Assistant";
       if (!this._built) {
         this.shadowRoot.innerHTML = `<style>${HolmSentinelCard.css()}</style>
           <ha-card>
-            <div class="hd"><span class="emo">${esc(c.emoji || "")}</span><span class="tt"></span><button class="rf" title="Actualiser"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
+            <div class="hd"><span class="emo">${esc(c.emoji || "")}</span><span class="tt"></span><button class="rf" title="${_("Actualiser")}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
             <div class="sum"></div>
             <div class="list" id="top"></div>
             <div class="more" id="more"><button class="mbtn"><ha-icon icon="mdi:chevron-right"></ha-icon><span></span></button><div class="list rest" id="rest"></div></div>
@@ -227,15 +312,16 @@
       }
       const r = this.shadowRoot;
       r.querySelector(".emo").textContent = c.emoji || "";
-      r.querySelector(".tt").textContent = c.title || "";
+      r.querySelector(".tt").textContent = c.title ? _(c.title) : "";
+      r.querySelector(".rf").title = _("Actualiser");
       r.querySelector(".sum").textContent = summary;
       r.getElementById("top").innerHTML = top.map((it, i) => this._row(it, i, first)).join("");
       const more = r.getElementById("more");
       more.style.display = rest.length ? "" : "none";
-      more.querySelector(".mbtn span").textContent = `Voir les ${rest.length} autre${rest.length > 1 ? "s" : ""} batterie${rest.length > 1 ? "s" : ""}`;
+      more.querySelector(".mbtn span").textContent = rest.length > 1 ? _("Voir les {n} autres batteries", { n: rest.length }) : _("Voir l'autre batterie");
       r.getElementById("rest").innerHTML = rest.map((it, i) => this._row(it, i, false)).join("");
       more.classList.toggle("open", !!wasOpen);
-      r.querySelector(".src").textContent = `Source : ${src}`;
+      r.querySelector(".src").textContent = _("Source : {x}", { x: src });
       if (first) requestAnimationFrame(() => r.querySelectorAll(".bar i").forEach((b) => (b.style.width = b.dataset.w)));
       else r.querySelectorAll(".bar i").forEach((b) => (b.style.width = b.dataset.w));
     }
@@ -244,14 +330,14 @@
       const icon = { error: "mdi:alert-circle-outline", warning: "mdi:alert-outline", ok: "mdi:check-circle-outline", off: "mdi:lan-disconnect" }[it.status];
       const sub = [];
       if (c.show_area && it.area) sub.push(esc(it.area));
-      if (c.show_replaced && it.replaced) sub.push(`Remplacée ${ago(it.replaced)}`);
-      if (it.status === "off" && it.since) sub.push(`Depuis ${ago(it.since).replace("il y a ", "")}`);
+      if (c.show_replaced && it.replaced) sub.push(_("Remplacée {x}", { x: ago(it.replaced) }));
+      if (it.status === "off" && it.since) sub.push(ago(it.since));
       const chip = c.show_type && it.type ? `<span class="chip">${esc(it.type)}${it.qty > 1 ? ` ×${it.qty}` : ""}</span>` : "";
       const w = it.lvl == null ? 0 : Math.max(2, Math.min(100, it.lvl));
       return `<button class="row s-${it.status}${anim ? " in" : ""}" style="--i:${i}" data-id="${esc(it.id)}" data-dev="${esc(it.device || "")}" title="${esc(it.notes || it.name)}">
         ${c.show_bar && it.lvl != null ? `<span class="bar"><i data-w="${w}%"></i></span>` : ""}
         <ha-icon class="ic" icon="${icon}"></ha-icon><span class="dot"></span>
-        <span class="tx"><span class="nm"><span class="n">${esc(it.name)}</span><span class="v">&nbsp;— ${esc(it.disp)}${it.muted ? ` <ha-icon class="mute" icon="mdi:bell-off-outline" title="Alertes en pause"></ha-icon>` : ""}</span></span>${sub.length ? `<small>${sub.join(" · ")}</small>` : ""}</span>
+        <span class="tx"><span class="nm"><span class="n">${esc(it.name)}</span><span class="v">&nbsp;— ${esc(it.disp)}${it.muted ? ` <ha-icon class="mute" icon="mdi:bell-off-outline" title="${_("Alertes en pause")}"></ha-icon>` : ""}</span></span>${sub.length ? `<small>${sub.join(" · ")}</small>` : ""}</span>
         ${chip}</button>`;
     }
     _tap(id, dev) {
@@ -329,7 +415,7 @@
       if (this._form) this._form.data = { ...DEFAULTS, ...this._config };
     }
     set hass(hass) {
-      this._hass = hass;
+      this._hass = hass; setLang(hass, this._config);
       if (!this._form) this._build();
       else this._form.hass = hass;
     }
@@ -339,7 +425,7 @@
       f.schema = [
         { type: "grid", name: "", schema: [{ name: "emoji", selector: { text: {} } }, { name: "title", selector: { text: {} } }] },
         { name: "max_items", selector: { number: { min: 3, max: 30, step: 1, mode: "slider" } } },
-        { type: "expandable", name: "", title: "Affichage", icon: "mdi:eye-outline", schema: [
+        { type: "expandable", name: "", title: _("Affichage"), icon: "mdi:eye-outline", schema: [
           { type: "grid", name: "", schema: [
             { name: "show_type", selector: { boolean: {} } },
             { name: "show_bar", selector: { boolean: {} } },
@@ -349,7 +435,7 @@
             { name: "show_ok", selector: { boolean: {} } },
           ] },
         ] },
-        { type: "expandable", name: "", title: "Filtres et seuils", icon: "mdi:filter-outline", schema: [
+        { type: "expandable", name: "", title: _("Filtres et seuils"), icon: "mdi:filter-outline", schema: [
           { type: "grid", name: "", schema: [
             { name: "hide_ignored", selector: { boolean: {} } },
             { name: "hide_browser", selector: { boolean: {} } },
@@ -360,24 +446,25 @@
           ] },
           { name: "exclude", selector: { entity: { multiple: true, filter: { device_class: "battery" } } } },
         ] },
-        { type: "expandable", name: "", title: "Avancé", icon: "mdi:cog-outline", schema: [{ name: "addon", selector: { text: {} } }] },
+        { type: "expandable", name: "", title: _("Avancé"), icon: "mdi:cog-outline", schema: [{ name: "addon", selector: { text: {} } }] },
+        langField(),
       ];
       const L = {
-        emoji: "Émoji", title: "Titre", max_items: "Batteries affichées avant « Voir les autres »",
-        show_type: "Type de pile", show_bar: "Jauge animée", show_area: "Pièce", show_replaced: "Dernier remplacement",
-        show_unavailable: "Appareils injoignables", show_ok: "Batteries en bon état",
-        hide_ignored: "Masquer les appareils ignorés dans Sentinel", hide_browser: "Masquer les navigateurs (Browser Mod)",
-        red_threshold: "Seuil rouge", yellow_threshold: "Seuil orange", exclude: "Batteries à exclure",
-        addon: "Identifiant de l'add-on Sentinel",
+        emoji: _("Émoji"), title: _("Titre"), max_items: _("Batteries affichées avant « Voir les autres »"),
+        show_type: _("Type de pile"), show_bar: _("Jauge animée"), show_area: _("Pièce"), show_replaced: _("Dernier remplacement"),
+        show_unavailable: _("Appareils injoignables"), show_ok: _("Batteries en bon état"),
+        hide_ignored: _("Masquer les appareils ignorés dans Sentinel"), hide_browser: _("Masquer les navigateurs (Browser Mod)"),
+        red_threshold: _("Seuil rouge"), yellow_threshold: _("Seuil orange"), exclude: _("Batteries à exclure"),
+        addon: _("Identifiant de l'add-on Sentinel"), language: _("Langue"),
       };
       const H = {
-        red_threshold: "Vide = réglage de Battery Sentinel (10 % par défaut).",
-        yellow_threshold: "Vide = réglage de Battery Sentinel (25 % par défaut). Le seuil d'alerte propre à chaque appareil est aussi pris en compte.",
-        addon: "Vide = détection automatique (a4b9316c_battery_sentinel).",
+        red_threshold: _("Vide = réglage de Battery Sentinel (10 % par défaut)."),
+        yellow_threshold: _("Vide = réglage de Battery Sentinel (25 % par défaut). Le seuil d'alerte propre à chaque appareil est aussi pris en compte."),
+        addon: _("Vide = détection automatique (a4b9316c_battery_sentinel)."),
       };
-      f.computeLabel = (s) => L[s.name] || s.name;
-      f.computeHelper = (s) => H[s.name];
-      f.data = { ...DEFAULTS, ...this._config };
+      f.computeLabel = (s) => (L[s.name] ? _(L[s.name]) : s.name);
+      f.computeHelper = (s) => (H[s.name] ? _(H[s.name]) : undefined);
+      f.data = { ...DEFAULTS, language: "", ...this._config };
       f.addEventListener("value-changed", (e) => {
         const v = { ...e.detail.value };
         Object.keys(v).forEach((k) => {
@@ -395,7 +482,8 @@
   if (!customElements.get("holm-sentinel-card-editor")) customElements.define("holm-sentinel-card-editor", HolmSentinelCardEditor);
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === "holm-sentinel-card")) {
-    window.customCards.push({ type: "holm-sentinel-card", name: "HOLM Batteries (Sentinel)", description: "État des batteries animé, alimenté par Battery Sentinel Plus : seuils, type de pile, remplacement, injoignables.", preview: true });
+    setLang(document.querySelector("home-assistant")?.hass);
+    window.customCards.push({ type: "holm-sentinel-card", name: _("HOLM Batteries (Sentinel)"), description: _("État des batteries animé, alimenté par Battery Sentinel Plus : seuils, type de pile, remplacement, injoignables."), preview: true });
   }
   console.info(`%c HOLM-SENTINEL %c ${VERSION} `, "background:#43a047;color:#fff;border-radius:3px 0 0 3px", "background:#123;color:#fff;border-radius:0 3px 3px 0");
 })();

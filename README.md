@@ -4,6 +4,8 @@
 ![Version](https://img.shields.io/github/v/release/kaaribou/holm-sentinel-card)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-03a9f4)
 
+🇫🇷 Français · [🇬🇧 English](README.en.md)
+
 **Toutes les piles de la maison en un coup d'œil : celles à changer en rouge, celles à surveiller en orange, le reste en vert.**
 
 HOLM Sentinel Card affiche l'état de toutes vos batteries dans une carte claire et animée, alimentée par l'add-on **[Battery Sentinel Plus](https://github.com/smcneece/battery-sentinel)**. Elle reprend ses réglages (seuils par appareil, type de pile, dernier remplacement, appareils ignorés ou en pause) et affiche les niveaux **en direct**. Un toucher sur une ligne ouvre directement **la page de l'appareil** concerné.
@@ -24,6 +26,11 @@ HOLM Sentinel Card affiche l'état de toutes vos batteries dans une carte claire
 | Aperçu | Liste dépliée |
 |---|---|
 | ![Aperçu](docs/images/apercu.png) | ![Liste dépliée](docs/images/deplie.png) |
+
+
+### 🆕 Nouveautés de la 1.1.0
+
+- 🌍 **La carte parle 8 langues** : français, anglais, allemand, espagnol, italien, néerlandais, portugais et polonais, éditeur compris. Elle suit la langue de votre profil Home Assistant (anglais si votre langue n'est pas traduite) ; l'option `language` permet d'en imposer une.
 
 ---
 
@@ -82,6 +89,7 @@ Les seuils suivent les réglages de couleurs de Sentinel ; vous pouvez les rempl
 
 | Option | Description | Par défaut |
 |---|---|---|
+| `language` | Langue : `fr`, `en`, `de`, `es`, `it`, `nl`, `pt`, `pl` | celle du profil |
 | `title` / `emoji` | Titre et émoji | `État des batteries` / 🔋 |
 | `max_items` | Batteries affichées avant « Voir les autres » | `10` |
 | `show_type` | Étiquette du type de pile | `true` |
