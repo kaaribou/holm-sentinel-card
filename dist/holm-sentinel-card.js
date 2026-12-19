@@ -17,6 +17,13 @@
   const LOCALES = { fr: "fr-FR", en: "en-GB", de: "de-DE", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT", pl: "pl-PL" };
   const I18N = {
     "Automatique (profil)": ["Automatic (profile)", "Automatisch (Profil)", "Automático (perfil)", "Automatica (profilo)", "Automatisch (profiel)", "Automático (perfil)", "Automatycznie (profil)"],
+    "Actions": ["Actions", "Aktionen", "Acciones", "Azioni", "Acties", "Ações", "Akcje"],
+    "Au toucher": ["On tap", "Beim Tippen", "Al tocar", "Al tocco", "Bij tikken", "Ao tocar", "Po dotknięciu"],
+    "Appui long": ["On long press", "Bei langem Drücken", "Pulsación larga", "Pressione prolungata", "Lang indrukken", "Toque longo", "Długie naciśnięcie"],
+    "Page de l'appareil": ["Device page", "Geräteseite", "Página del dispositivo", "Pagina del dispositivo", "Apparaatpagina", "Página do dispositivo", "Strona urządzenia"],
+    "Fiche de l'entité (more-info)": ["Entity dialog (more-info)", "Entitätsdialog (more-info)", "Ficha de la entidad (more-info)", "Scheda dell'entità (more-info)", "Entiteitsvenster (more-info)", "Janela da entidade (more-info)", "Okno encji (more-info)"],
+    "Rien": ["Nothing", "Nichts", "Nada", "Niente", "Niets", "Nada", "Nic"],
+    "La page de l'appareil est réservée aux administrateurs ; sans appareil, la fiche de l'entité s'ouvre.": ["The device page is for administrators only; without a device, the entity dialog opens.", "Die Geräteseite ist nur für Administratoren; ohne Gerät öffnet sich der Entitätsdialog.", "La página del dispositivo es solo para administradores; sin dispositivo, se abre la ficha de la entidad.", "La pagina del dispositivo è riservata agli amministratori; senza dispositivo si apre la scheda dell'entità.", "De apparaatpagina is alleen voor beheerders; zonder apparaat opent het entiteitsvenster.", "A página do dispositivo é reservada aos administradores; sem dispositivo, abre-se a janela da entidade.", "Strona urządzenia jest tylko dla administratorów; bez urządzenia otwiera się okno encji."],
     "Langue": ["Language", "Sprache", "Idioma", "Lingua", "Taal", "Idioma", "Język"],
     "Titre": ["Title", "Titel", "Título", "Titolo", "Titel", "Título", "Tytuł"],
     "Titre (optionnel)": ["Title (optional)", "Titel (optional)", "Título (opcional)", "Titolo (facoltativo)", "Titel (optioneel)", "Título (opcional)", "Tytuł (opcjonalnie)"],
@@ -94,11 +101,12 @@
   const _ = (s, v) => { let o = LANG === "fr" ? s : ((I18N[s] && I18N[s][HOLM_LANGS.indexOf(LANG)]) || s); if (v) for (const k in v) o = o.split("{" + k + "}").join(v[k]); return o; };
   // champ « Langue » pour les éditeurs visuels (ha-form)
   const langField = () => ({ name: "language", selector: { select: { mode: "dropdown", options: [{ value: "", label: _("Automatique (profil)") }, ...Object.entries(LANG_NAMES).map(([value, label]) => ({ value, label }))] } } });
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const DEFAULTS = {
     title: _("État des batteries"), emoji: "🔋", max_items: 10,
     show_type: true, show_area: false, show_replaced: false, show_bar: true,
     hide_ignored: true, hide_browser: true, show_unavailable: true, show_ok: true,
+    tap_action: "device", hold_action: "more-info",
   };
   const ADDON_SLUGS = ["a4b9316c_battery_sentinel"];
   const REFRESH = 5 * 60 * 1000;
@@ -303,10 +311,23 @@
           await this._fetch(true); this._key = null; this._render();
           setTimeout(() => b.classList.remove("spin"), 600);
         });
+        // #1 : action au toucher et à l'appui long (page de l'appareil, fiche de l'entité, rien)
+        let holdT = null, held = false;
+        const cancel = () => clearTimeout(holdT);
+        r.addEventListener("pointerdown", (e) => {
+          const row = e.target.closest(".row");
+          held = false; cancel();
+          if (!row) return;
+          holdT = setTimeout(() => { held = true; this._act("hold", row.dataset.id, row.dataset.dev); }, 500);
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach((t) => r.addEventListener(t, cancel));
+        r.addEventListener("scroll", cancel, true);
+        r.addEventListener("contextmenu", (e) => { if (e.target.closest(".row")) e.preventDefault(); });
         r.addEventListener("click", (e) => {
           const row = e.target.closest(".row");
           if (!row) return;
-          this._tap(row.dataset.id, row.dataset.dev);
+          if (held) { held = false; return; }
+          this._act("tap", row.dataset.id, row.dataset.dev);
         });
         this._built = true;
       }
@@ -340,14 +361,20 @@
         <span class="tx"><span class="nm"><span class="n">${esc(it.name)}</span><span class="v">&nbsp;— ${esc(it.disp)}${it.muted ? ` <ha-icon class="mute" icon="mdi:bell-off-outline" title="${_("Alertes en pause")}"></ha-icon>` : ""}</span></span>${sub.length ? `<small>${sub.join(" · ")}</small>` : ""}</span>
         ${chip}</button>`;
     }
-    _tap(id, dev) {
-      window.dispatchEvent(new CustomEvent("haptic", { detail: "light" }));
-      if (dev) {
-        history.pushState(null, "", `/config/devices/device/${dev}`);
-        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-      } else {
-        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
-      }
+    // action : "device" | "more-info" | "none", ou un objet { action: "more-info" | "navigate" | "none", navigation_path }
+    _act(kind, id, dev) {
+      const c = this._config, def = DEFAULTS[kind + "_action"];
+      let a = c[kind + "_action"] == null ? def : c[kind + "_action"];
+      if (a && typeof a === "object") a = a.action === "navigate" && a.navigation_path ? a : a.action || def;
+      if (!a || a === "none") return;
+      window.dispatchEvent(new CustomEvent("haptic", { detail: kind === "hold" ? "medium" : "light" }));
+      if (typeof a === "object") return this._go(a.navigation_path);
+      if (a === "device" && dev) return this._go(`/config/devices/device/${dev}`);
+      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
+    }
+    _go(path) {
+      history.pushState(null, "", path);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     }
 
     static css() {
@@ -446,6 +473,11 @@
           ] },
           { name: "exclude", selector: { entity: { multiple: true, filter: { device_class: "battery" } } } },
         ] },
+        { type: "expandable", name: "", title: _("Actions"), icon: "mdi:gesture-tap", schema: [
+          { type: "grid", name: "", schema: ["tap_action", "hold_action"].map((name) => ({ name, selector: { select: { mode: "dropdown", options: [
+            { value: "device", label: _("Page de l'appareil") }, { value: "more-info", label: _("Fiche de l'entité (more-info)") }, { value: "none", label: _("Rien") },
+          ] } } })) },
+        ] },
         { type: "expandable", name: "", title: _("Avancé"), icon: "mdi:cog-outline", schema: [{ name: "addon", selector: { text: {} } }] },
         langField(),
       ];
@@ -456,11 +488,13 @@
         hide_ignored: _("Masquer les appareils ignorés dans Sentinel"), hide_browser: _("Masquer les navigateurs (Browser Mod)"),
         red_threshold: _("Seuil rouge"), yellow_threshold: _("Seuil orange"), exclude: _("Batteries à exclure"),
         addon: _("Identifiant de l'add-on Sentinel"), language: _("Langue"),
+        tap_action: _("Au toucher"), hold_action: _("Appui long"),
       };
       const H = {
         red_threshold: _("Vide = réglage de Battery Sentinel (10 % par défaut)."),
         yellow_threshold: _("Vide = réglage de Battery Sentinel (25 % par défaut). Le seuil d'alerte propre à chaque appareil est aussi pris en compte."),
         addon: _("Vide = détection automatique (a4b9316c_battery_sentinel)."),
+        tap_action: _("La page de l'appareil est réservée aux administrateurs ; sans appareil, la fiche de l'entité s'ouvre."),
       };
       f.computeLabel = (s) => (L[s.name] ? _(L[s.name]) : s.name);
       f.computeHelper = (s) => (H[s.name] ? _(H[s.name]) : undefined);

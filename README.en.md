@@ -18,7 +18,7 @@ HOLM Sentinel Card shows the status of all your batteries in a clear, animated c
 - 📊 **Summary**: “47 batteries tracked — 6 to watch · 2 unreachable”.
 - 🔋 **Sentinel info**: battery type (CR2032, AAA ×2…), each device's own alert threshold, last replacement date, paused devices 🔕, ignored devices hidden.
 - 📡 **Unreachable**: devices that no longer respond are listed with how long ago.
-- 👆 **Clickable**: a tap opens the device page in Home Assistant.
+- 👆 **Clickable**: a tap opens the device page, a long press its more-info dialog; both can be changed.
 - 🎞️ **Animated**: cascading appearance, gauge filling under each row, pulsing red alert, expanding “Show the other batteries” list.
 - ⚡ **Live**: levels updated in real time, Sentinel settings re-read every 5 minutes (↻ button to force).
 - 🛟 **Always useful**: without Sentinel, the card shows Home Assistant's batteries.
@@ -30,7 +30,11 @@ HOLM Sentinel Card shows the status of all your batteries in a clear, animated c
 
 *Screenshots in French — the card follows the language of your Home Assistant profile.*
 
-### 🆕 What's new in 1.1.0
+### 🆕 What's new in 1.2.0
+
+- 👆 **Tap and long-press actions** ([#1](https://github.com/kaaribou/holm-sentinel-card/issues/1)): each row can open **the device page**, **the entity's more-info dialog** or **nothing**. By default, a tap opens the device page (as before) and a long press the more-info dialog. **Actions** section of the editor, or `tap_action` / `hold_action` in YAML. See [Tap and long press](#tap-and-long-press).
+
+### What's new in 1.1.0
 
 - 🌍 **The card speaks 8 languages**: English, French, German, Spanish, Italian, Dutch, Portuguese and Polish, editor included. It follows the language of your Home Assistant profile (English if your language isn't translated yet); the `language` option lets you force one.
 
@@ -87,6 +91,26 @@ Thresholds follow Sentinel's colour settings; you can override them in the card.
 
 ---
 
+## Tap and long press
+
+Each row reacts to a **tap** and a **long press** (½ second). In the editor, **Actions** section:
+
+| Choice | YAML | Effect |
+|---|---|---|
+| Device page | `device` | opens the device page in Settings → Devices (administrators only); if the battery has no device, opens its more-info dialog |
+| Entity dialog (more-info) | `more-info` | opens the battery entity's dialog (level, history), available to every user |
+| Nothing | `none` | the row doesn't react |
+
+```yaml
+type: custom:holm-sentinel-card
+tap_action: more-info   # tap → entity dialog
+hold_action: device     # long press → device page
+```
+
+Home Assistant's action format is accepted too: `tap_action: { action: more-info }`, `{ action: none }` or `{ action: navigate, navigation_path: /lovelace/batteries }`.
+
+---
+
 ## Options
 
 | Option | Description | Default |
@@ -104,6 +128,8 @@ Thresholds follow Sentinel's colour settings; you can override them in the card.
 | `hide_browser` | Hide browser batteries (Browser Mod) | `true` |
 | `red_threshold` / `yellow_threshold` | Custom thresholds (%) | Sentinel's |
 | `exclude` | Entities never to show | — |
+| `tap_action` | Tap action: `device`, `more-info`, `none` | `device` |
+| `hold_action` | Long-press action: `device`, `more-info`, `none` | `more-info` |
 | `addon` | Add-on ID if different | automatic detection |
 
 ```yaml
@@ -125,7 +151,7 @@ exclude:
 |---|---|
 | “Source: Home Assistant” instead of “Battery Sentinel” | The add-on isn't started or isn't installed. Start it, then tap ↻. |
 | A device doesn't show | It may be hidden or set to “Ignore” in Sentinel, excluded in the card, or it's a browser battery (`hide_browser` option). |
-| Tapping doesn't open the device page | The devices page is part of Home Assistant settings: it is reserved for administrator accounts. |
+| Tapping doesn't open the device page | The devices page is part of Home Assistant settings: it is reserved for administrator accounts. For other accounts, set `tap_action: more-info`. |
 | Phones and tablets in the list | Add them to `exclude`, or set them to “Ignore” in Sentinel. |
 | The card is not in my language | Set `language` in the card, or open an issue to suggest a translation. |
 | The new version doesn't show | Clear the cache (Ctrl + F5, or “Reload resources” in the mobile app). |
