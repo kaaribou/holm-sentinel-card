@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+- **Uniquement les entités de Home Assistant** (relecture HACS, [hacs/default#16764](https://github.com/hacs/default/pull/16764)) : suppression de l'accès à l'add-on Battery Sentinel Plus (session `supervisor/api /ingress/session`, cookie `ingress_session`, maintien toutes les 60 s, lecture de `/api/batteries` et `/api/settings`) et de l'option `addon`.
+- **Réglages par batterie** (option `batteries`, section de l'éditeur) : `type`, `quantity`, `replaced`, `threshold`, `notes`, `ignore`, à la place des informations de Sentinel.
+- **Pièce** lue dans le registre de Home Assistant (entité, sinon appareil) ; **injoignable depuis** d'après le dernier changement d'état ; les entités masquées dans Home Assistant ne sont plus affichées.
+- Seuils rouge / orange : 10 % / 25 % par défaut.
+- Retrait du bouton ↻ (inutile : tout est en direct) et de la mention « Source ».
+- README : nouvelles sections *Réglages par batterie*, prérequis sans add-on, FAQ mise à jour, nouvelles captures.
+
 ## 1.2.0
 - **Action au toucher et à l'appui long** ([#1](https://github.com/kaaribou/holm-sentinel-card/issues/1)) : options `tap_action` (par défaut `device`, la page de l'appareil) et `hold_action` (par défaut `more-info`, la fiche de l'entité), valeurs `device`, `more-info` ou `none` ; le format d'action de Home Assistant (`{ action: … }`, y compris `navigate`) est accepté. Nouvelle section *Actions* dans l'éditeur, traduite dans les 8 langues.
 
